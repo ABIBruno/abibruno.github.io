@@ -63,7 +63,7 @@
         <b>🍪 Cookies &amp; Daten</b>
         <p>Die Seite funktioniert ohne Zustimmung. Für zwei Zusatzfunktionen brauchen wir deine Erlaubnis:</p>
         <label class="cb-row"><input type="checkbox" checked disabled> <span><b>Notwendig</b> – Darstellung, Entsperren, Entwürfe (nur in deinem Browser)</span></label>
-        <label class="cb-row"><input type="checkbox" id="cbStat" ${c.stat ? 'checked' : ''}> <span><b>Statistik</b> – zählt, wie oft sich Geräte anmelden. Dafür bekommt dein Browser eine zufällige Kennung; beim Server kommt sie nur unlesbar (gehasht) an.</span></label>
+        <label class="cb-row"><input type="checkbox" id="cbStat" ${c.stat ? 'checked' : ''}> <span><b>Statistik</b> – zählt, wie oft sich Geräte in welchem Bereich (z. B. VBWL, Geso, Deutsch) anmelden. Dafür bekommt dein Browser eine zufällige Kennung; beim Server kommt sie nur unlesbar (gehasht) an.</span></label>
         <label class="cb-row"><input type="checkbox" id="cbKi" ${c.ki ? 'checked' : ''}> <span><b>KI-Prüfung</b> – dein Text, die Aufgabe und das Erwartungsbild werden zur Bewertung an einen KI-Anbieter geschickt (Weitergabe an Dritte). Zufällige Kennung für das Nutzungslimit.</span></label>
         <div class="cb-btns">
           <button class="btn ghost" id="cbNo" type="button">ABLEHNEN</button>
@@ -79,12 +79,20 @@
   }
 
   /* ---------- Statistik ---------- */
+  // Bereich aus der Adresse ablesen (vbwl.html, geso/, deutsch/ …), damit jeder Dienst getrennt gezählt wird
+  function bereich() {
+    const p = location.pathname.toLowerCase();
+    const m = p.match(/\/(vbwl|geso|deutsch|geschichte|konverter|ethik|podcast)(?:\/|\.html|$)/);
+    if (m) return m[1];
+    if (/datenschutz|impressum/.test(p)) return 'sonstiges';
+    return 'start';
+  }
   // Ohne Zustimmung: nur ein anonymer Zähler (keine Kennung, kein Cookie). Mit Zustimmung: Anmeldung pro gehashtem Gerät.
   function ping(ev, fach) {
     try {
       const c = read();
       const did = c && c.stat ? deviceId() : null;
-      const body = JSON.stringify({ ev: ev === 'login' ? 'login' : 'visit', fach: String(fach || 'start').slice(0, 20) });
+      const body = JSON.stringify({ ev: ev === 'login' ? 'login' : 'visit', fach: String(fach || bereich()).slice(0, 20) });
       fetch(WORKER + '/ping', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(did ? { 'X-Device': did } : {}) }, body, keepalive: true }).catch(() => {});
     } catch (e) { /* Statistik darf nie stören */ }
   }
@@ -99,7 +107,8 @@
       f.appendChild(b);
     });
     if (!read()) open();
-    try { if (!sessionStorage.getItem('abi-visit')) { sessionStorage.setItem('abi-visit', '1'); ping('visit', window.__CHAT && window.__CHAT.fach); } } catch (e) { /* egal */ }
+    // Besuch einmal pro Bereich und Browser-Sitzung zählen (Startseite → VBWL → Geso = 3 Besuche)
+    try { const b = bereich(), k = 'abi-visit-' + b; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); ping('visit', b); } } catch (e) { /* egal */ }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 

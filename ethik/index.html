@@ -1424,5 +1424,6 @@ updFS(); renderOverview();
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(()=>{ const ov = vp.querySelector('.stage'); if(ov && !current) drawThreads(ov); });
 window.addEventListener('load', ()=>{ const ov = vp.querySelector('.stage'); if(ov && !current) drawThreads(ov); });
 </script>
+<script>/* Besuchszähler: nur eine Zahl pro Tag und Bereich, keine Kennung */(function(){try{var k='abi-visit-ethik';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');fetch('https://abidasmuss-upload.brunokmoch08.workers.dev/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ev:'visit',fach:'ethik'}),keepalive:true}).catch(function(){})}catch(e){}})();</script>
 </body>
 </html>
