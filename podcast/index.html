@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: data:; connect-src 'self' https://abidasmuss-upload.brunokmoch08.workers.dev; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#05070f">
@@ -139,5 +139,6 @@
 
 <audio id="audio" preload="auto"></audio>
 <script src="podcast.js?v=1"></script>
+<script>/* Besuchszähler: nur eine Zahl pro Tag und Bereich, keine Kennung */(function(){try{var k='abi-visit-podcast';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');fetch('https://abidasmuss-upload.brunokmoch08.workers.dev/ping',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ev:'visit',fach:'podcast'}),keepalive:true}).catch(function(){})}catch(e){}})();</script>
 </body>
 </html>
