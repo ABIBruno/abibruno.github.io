@@ -1,0 +1,9 @@
+/* Schriften des Ethik-Posters: Bricolage Grotesque und Atkinson Hyperlegible (SIL Open Font License 1.1) */
+@font-face{font-family:'Bricolage Grotesque';font-style:normal;font-display:block;font-weight:200 800;font-stretch:75% 100%;src:url(bricolage-200.woff2) format('woff2')}
+
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-display:block;font-weight:400;src:url(atkinson-400.woff2) format('woff2')}
+
+@font-face{font-family:'Atkinson Hyperlegible';font-style:normal;font-display:block;font-weight:700;src:url(atkinson-700.woff2) format('woff2')}
+
+@font-face{font-family:'Atkinson Hyperlegible';font-style:italic;font-display:block;font-weight:400;src:url(atkinson-kursiv.woff2) format('woff2')}
+

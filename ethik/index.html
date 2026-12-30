@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; media-src blob:; connect-src 'self' https://abidasmuss-upload.brunokmoch08.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Wer entscheidet in uns? Roth, Skinner und Henecka</title>
+<link rel="stylesheet" href="schriften/schriften.css">
+<style>
+body{margin:0;background:#e1f3ea}
+#gate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:#e1f3ea;font-family:'Atkinson Hyperlegible',system-ui,sans-serif;color:#1f2733}
+#gate form{box-sizing:border-box;background:#fff;border:1.5px solid #c9d8cf;border-radius:22px;padding:34px 30px;width:min(92vw,380px);text-align:center;box-shadow:0 10px 40px rgba(30,60,45,.12)}
+#gate h1{font-family:'Bricolage Grotesque',sans-serif;font-size:1.7rem;margin:0 0 6px}
+#gate p{margin:0 0 20px;color:#52606d;font-size:.95rem}
+#gate input{box-sizing:border-box;width:100%;font:inherit;font-size:1.05rem;padding:11px 14px;border-radius:12px;border:1.5px solid #b8c7be;text-align:center;margin-bottom:12px}
+#gate input:focus{outline:none;border-color:#2b6cb0}
+#gate button{width:100%;font:inherit;font-weight:700;font-size:1rem;padding:11px;border-radius:12px;border:0;background:#2b6cb0;color:#fff;cursor:pointer}
+#gate button:disabled{opacity:.6;cursor:wait}
+#gate .err{color:#b3261e;font-size:.88rem;min-height:1.2em;margin:10px 0 0}
+</style>
+</head>
+<body>
+<div id="gate"><form id="gateForm" autocomplete="off"><h1>Ethik-Poster</h1><p>Bitte Passwort eingeben</p><input id="gatePw" type="password" placeholder="Passwort" aria-label="Passwort" autofocus><button type="submit" id="gateBtn">Öffnen</button><div class="err" id="gateErr" role="alert"></div></form></div>
+<script src="data/meta.js?v=1"></script>
+<script src="gate.js?v=1"></script>
+<script src="../ping.js?v=1" data-fach="ethik"></script>
+</body>
+</html>
