@@ -107,6 +107,8 @@
       f.appendChild(b);
     });
     if (!read()) open();
+    // Altlast: Das frühere KI-Modell im Browser (bis November 2026) belegt sonst weiter rund 120 MB auf dem Gerät
+    if (window.caches) caches.delete('transformers-cache').catch(() => {});
     // Besuch einmal pro Bereich und Browser-Sitzung zählen (Startseite → VBWL → Geso = 3 Besuche)
     try { const b = bereich(), k = 'abi-visit-' + b; if (!sessionStorage.getItem(k)) { sessionStorage.setItem(k, '1'); ping('visit', b); } } catch (e) { /* egal */ }
   }
