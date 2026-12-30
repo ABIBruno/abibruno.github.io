@@ -3,16 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://abidasmuss-upload.brunokmoch08.workers.dev; frame-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://abidasmuss-upload.brunokmoch08.workers.dev; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>ABIdasmuss | Abiturtrainer</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#05070f">
-<script>
-/* Alte Links wie abibruno.github.io/#/lb/2/... weiterhin direkt zum VBWL-Trainer leiten */
-if (location.hash && location.hash.indexOf('#/') === 0) location.replace('vbwl.html' + location.hash);
-try{if(localStorage.getItem('abi-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}
-</script>
+<script src="start.js?v=1"></script>
+<script src="theme.js?v=1"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎓</text></svg>">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -75,6 +72,6 @@ footer a{color:var(--muted)}
   </nav>
 </main>
 <footer>© 2026 ABIDASMUSS · <a href="datenschutz.html">Datenschutz</a> · <a href="impressum.html">Impressum</a></footer>
-<script src="consent.js?v=1"></script>
+<script src="consent.js?v=2"></script>
 </body>
 </html>

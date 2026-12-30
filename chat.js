@@ -6,7 +6,7 @@
    - Antworten (Threads): Die ID der Hauptnachricht steckt im verschlüsselten Inhalt (p) – Supabase sieht keine Thread-Struktur.
    - Löschen: Beim Senden entsteht ein zufälliger Lösch-Token (nur im eigenen Browser). Supabase kennt nur dessen SHA-256-Hash;
      die Funktion chat_loeschen löscht nur bei passendem Token.
-   Konfiguration im HTML: window.__CHAT = { fach: 'vbwl' | 'geso', keyName: '<sessionStorage-Name des Inhaltsschlüssels>' } */
+   Konfiguration im HTML: data-chat (vbwl | geso) und data-chat-key (sessionStorage-Name des Inhaltsschlüssels) am Script-Tag von kern.js */
 window.AbiChat = (() => {
   const SB_URL = 'https://qnqglxpsyjovkfxgqkpo.supabase.co';
   const SB_KEY = 'sb_publishable_zbOIKKGUYdT14u_qrByNmw_me1W_-4U';   // öffentlicher Schlüssel – Rechte regelt RLS
@@ -16,11 +16,9 @@ window.AbiChat = (() => {
   const NAMEN = { vbwl: 'VBWL', geso: 'Geso' };
   const MAX_TEXT = 1000, MAX_NAME = 30, POLL_MS = 4000;
   const te = new TextEncoder(), td = new TextDecoder();
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const toB64 = buf => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const ss = { get: k => { try { return sessionStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch {} }, del: k => { try { sessionStorage.removeItem(k); } catch {} } };
-  const ls = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  const { b64, toB64, esc, store } = AbiKern;
+  const ss = { get: k => store.get('sessionStorage', k), set: (k, v) => store.set('sessionStorage', k, v), del: k => store.del('sessionStorage', k) };
+  const ls = { get: k => store.get('localStorage', k), set: (k, v) => store.set('localStorage', k, v) };
   const REF_KEY = 'abi-chat-ref-' + FACH;
 
   // Eigene (zufällige) Kennung, damit eigene Nachrichten rechts erscheinen – verrät nichts über die Person
@@ -66,11 +64,13 @@ window.AbiChat = (() => {
     const rows = await r.json();
     return afterId ? rows : rows.reverse();
   }
-  // Welche IDs ab minId gibt es noch? (zum Erkennen gelöschter Nachrichten)
-  async function vorhandene(minId) {
-    const r = await fetch(TABLE + `?select=id&fach=eq.${FACH}&id=gte.${minId}&order=id.asc&limit=1000`, { headers: H });
+  // Welche der geladenen Nachrichten wurden inzwischen gelöscht?
+  async function geloeschte(ids) {
+    const r = await fetch(TABLE + `?select=id&fach=eq.${FACH}&id=gte.${Math.min(...ids)}&order=id.asc&limit=1000`, { headers: H });
     if (!r.ok) throw new Error('Abgleich fehlgeschlagen');
-    return new Set((await r.json()).map(x => x.id));
+    const da = (await r.json()).map(x => x.id), set = new Set(da);
+    const bis = da.length === 1000 ? da[999] : Infinity;   // Antwort abgeschnitten: über den Rest keine Aussage
+    return ids.filter(id => id <= bis && !set.has(id));
   }
   const sha256hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', te.encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
   // Lösch-Tokens der eigenen Nachrichten (nur in diesem Browser)
@@ -177,7 +177,6 @@ window.AbiChat = (() => {
       if (d) d.onclick = () => { ref = null; ss.del(REF_KEY); showDraft(); };
     };
 
-    const mineTok = () => delTokens();
     function bubble(m, isReply, toks) {
       const mine = m.u && m.u === me;
       const kannLoeschen = !!toks[m.id];
@@ -196,7 +195,7 @@ window.AbiChat = (() => {
       const rta = log.querySelector('.replybox textarea');
       const rText = rta ? rta.value : '', rFocus = rta && document.activeElement === rta;
       const keepBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80, keepTop = log.scrollTop;
-      const toks = mineTok();
+      const toks = delTokens();
       const all = [...msgs.values()].sort((a, b) => a.id - b.id);
       const kids = new Map();
       for (const m of all) if (m.p) { if (!kids.has(m.p)) kids.set(m.p, []); kids.get(m.p).push(m); }
@@ -258,8 +257,7 @@ window.AbiChat = (() => {
       let changed = first || neu.length > 0;
       // gelöschte Nachrichten (auch von anderen) entfernen
       if (!first && msgs.size) {
-        const minId = Math.min(...msgs.keys()), noch = await vorhandene(minId);
-        for (const id of [...msgs.keys()]) if (!noch.has(id)) { msgs.delete(id); changed = true; }
+        for (const id of await geloeschte([...msgs.keys()])) { msgs.delete(id); changed = true; }
       }
       return changed;
     }

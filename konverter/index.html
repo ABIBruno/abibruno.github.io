@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data: blob:; connect-src 'self' data: blob: https://abidasmuss-upload.brunokmoch08.workers.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>PDF-Konverter | ABIdasmuss</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#05070f">
-<script>try{if(localStorage.getItem('abi-theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
+<script src="../theme.js?v=1"></script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>">
 <link rel="stylesheet" href="../fonts/fonts.css">
 <style>
@@ -111,7 +111,7 @@ footer a{color:var(--muted)}
 <script src="lib/pdf.min.js"></script>
 <script src="lib/docx.umd.js"></script>
 <script src="lib/pptxgen.bundle.js"></script>
-<script src="konverter.js"></script>
-<script src="../consent.js?v=1"></script>
+<script src="konverter.js?v=2"></script>
+<script src="../consent.js?v=2"></script>
 </body>
 </html>

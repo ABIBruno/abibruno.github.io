@@ -1,9 +1,9 @@
 // Morgenbriefing – Service Worker
 // App startet auch offline; die letzten Folgen bleiben (verschlüsselt) im Speicher.
-const SHELL = "mb-shell-v1";
+const SHELL = "mb-shell-v2";
 const FOLGEN = "mb-folgen-v1";
 const MAX_FOLGEN = 6;
-const DATEIEN = ["./", "index.html", "podcast.css?v=1", "podcast.js?v=1", "manifest.webmanifest",
+const DATEIEN = ["./", "index.html", "podcast.css?v=1", "podcast.js?v=2", "../theme.js?v=1", "../ping.js?v=1", "manifest.webmanifest",
   "icon-180.png", "icon-192.png", "icon-512.png", "../fonts/fonts.css", "../fonts/inter.woff2", "../fonts/orbitron.woff2"];
 
 self.addEventListener("install", (e) => {
@@ -43,7 +43,7 @@ self.addEventListener("fetch", (e) => {
     }).catch(() => caches.match(url.pathname)));
     return;
   }
-  if (url.pathname.startsWith("/podcast/") || url.pathname.startsWith("/fonts/")) {
+  if (/^\/(podcast\/|fonts\/|theme\.js|ping\.js)/.test(url.pathname)) {
     // App-Dateien: Netz zuerst (Updates kommen sofort an), sonst Speicher
     e.respondWith(fetch(e.request).then((r) => {
       const kopie = r.clone();

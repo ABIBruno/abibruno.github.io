@@ -12,7 +12,7 @@
   const audio = $("audio");
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
-  const tob64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+  const tob64 = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));   // nur für kleine Daten (Schlüssel, Stille)
   const ls = {
     get: (k) => { try { return localStorage.getItem(k); } catch { return null; } },
     set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* privat-Modus */ } },
@@ -189,6 +189,22 @@
     zeichnen();
   }
 
+  // Quellen kommen aus dem Netz (Nachrichten-Links): nur einfache Textauszeichnung und http(s)-Links durchlassen
+  const ERLAUBT = new Set(["A", "P", "UL", "OL", "LI", "B", "STRONG", "I", "EM", "BR", "SPAN", "SMALL", "DIV", "H3", "H4"]);
+  function sauber(html) {
+    const kopie = (n) => {
+      if (n.nodeType === 3) return [document.createTextNode(n.data)];
+      if (n.nodeType !== 1 || /^(SCRIPT|STYLE)$/.test(n.tagName)) return [];
+      const kinder = [...n.childNodes].flatMap(kopie);
+      if (!ERLAUBT.has(n.tagName)) return kinder;
+      const neu = document.createElement(n.tagName);
+      if (n.tagName === "A" && /^https?:\/\//i.test(n.getAttribute("href") || "")) { neu.href = n.getAttribute("href"); neu.target = "_blank"; neu.rel = "noopener noreferrer"; }
+      neu.append(...kinder);
+      return [neu];
+    };
+    return [...new DOMParser().parseFromString(html, "text/html").body.childNodes].flatMap(kopie);
+  }
+
   function playerFuellen(e, status) {
     $("mini").hidden = false;
     $("mini-titel").textContent = e.titel;
@@ -197,8 +213,7 @@
     $("s-meta").textContent = `${e.typ === "sonderfolge" ? "Sonderfolge · " : ""}${datumLang(e.datum)}`;
     const q = $("s-quellen");
     q.hidden = !e.quellen_html;
-    q.querySelector("div").innerHTML = e.quellen_html || "";
-    q.querySelectorAll("a").forEach((a) => { a.target = "_blank"; a.rel = "noopener noreferrer"; });
+    q.querySelector("div").replaceChildren(...sauber(e.quellen_html || ""));
     if ("mediaSession" in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: e.titel, artist: "Morgenbriefing", album: e.typ === "sonderfolge" ? "Sonderfolgen" : "Morgenfolgen",

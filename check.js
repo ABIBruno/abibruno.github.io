@@ -1,7 +1,7 @@
 /* ABIdasmuss – Antwort prüfen
    Stufe 1: Stichwort- und Zahlenabgleich mit dem Erwartungsbild (sofort, im Browser, kostenlos).
    Stufe 2: KI-Feedback über die API (Worker /ki) – nur nach Zustimmung in den Cookie-Einstellungen.
-   Das frühere KI-Modell im Browser (Hugging Face) wurde entfernt. */
+   Eigenständig (ohne kern.js), damit der Qualitätstest in ABIdasmuss-Werkzeuge/qa die Datei direkt laden kann. */
 (function () {
   'use strict';
 
@@ -240,23 +240,11 @@
     return list;
   }
 
-  /* Ampel je Punkt – Schwellen aus dem Qualitätstest (qa/testset_ewb.json):
-     nur Stichworte: 0.50 / 0.25 · mit KI: Stichworte 0.60 / 0.30, Bedeutung 0.72 / 0.60,
-     kombiniert (mind. 20 % Fachwörter): Bedeutung 0.62 / 0.50 */
-  const levelOf = p => {
-    let lvl;
-    if (p.sem == null) lvl = p.kw >= 0.5 ? 2 : p.kw >= 0.25 ? 1 : 0;
-    else {
-      lvl = Math.max(p.kw >= 0.6 ? 2 : p.kw >= 0.3 ? 1 : 0, p.sem >= 0.72 ? 2 : p.sem >= 0.6 ? 1 : 0);
-      // KI fast sicher + mindestens ein passendes Fachwort/Zahl -> zählt auch
-      if (p.kw >= 0.2) lvl = Math.max(lvl, p.sem >= 0.62 ? 2 : p.sem >= 0.5 ? 1 : 0);
-    }
-    return Math.min(lvl, p.cap == null ? 2 : p.cap);
-  };
-
+  // Ampel je Punkt – Schwellen aus dem Qualitätstest (qa/testset_ewb.json)
+  const levelOf = p => Math.min(p.kw >= 0.5 ? 2 : p.kw >= 0.25 ? 1 : 0, p.cap ?? 2);
 
   /* =====================================================================
-     KI-Prüfung über API (Grundgerüst, modular)
+     KI-Prüfung über API (modular)
      ---------------------------------------------------------------------
      Ablauf: 1) Stichwort-Check im Browser (kostenlos)  2) schlankes Paket an
      den Worker (/ki)  3) Worker fragt den KI-Anbieter  4) Bericht als Tabelle.
@@ -302,7 +290,8 @@
   }
   async function pdfText(file) {
     const lib = await loadPdfJs();
-    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pdf = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false })   // fremde PDFs dürfen nie Code ausführen (CVE-2024-4367)
+     .promise;
     let out = '';
     for (let i = 1; i <= Math.min(pdf.numPages, 30); i++) {
       const c = await (await pdf.getPage(i)).getTextContent();
@@ -365,7 +354,6 @@
       const text = ta.value.trim();
       if (text.length < 20) { $('prOut').innerHTML = '<p class="pr-empty">Schreib erst ein paar Sätze – dann kann ich vergleichen.</p>'; return null; }
       const pts = current();
-      pts.forEach(p => { p.sem = null; });
       const listMode = scoreKeywords(pts, analyseUser(text));
       const { lv } = levelsOf(pts);
       pts.forEach((p, i) => { p.lvl = lv[i]; p.ki = null; });
@@ -374,7 +362,7 @@
 
     async function render(r, sources, kiInfo) {
       const { pts, listMode } = r;
-      const { lv, pct: share, counted } = levelsOf(pts);
+      const { lv, pct: share } = levelsOf(pts);
       const lvOf = i => pts[i].ki ? pts[i].ki.lvl : lv[i];
       const cnt = pts.map((p, i) => p.opt && lvOf(i) === 0 ? null : lvOf(i)).filter(x => x != null);
       const ok = cnt.filter(x => x === 2).length, half = cnt.filter(x => x === 1).length, miss = cnt.length - ok - half;

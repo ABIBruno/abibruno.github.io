@@ -6,42 +6,21 @@
   'use strict';
 
   const META = window.__META;
+  const { store, deriveKey, decrypt, importKey, keyPasst, decryptFile, loadScript, openModal, closeModals, bindPasswort, zeigePasswort, rohSchluessel, esc, plain, stars } = AbiKern;
   const app = document.getElementById('app');
   const KEYNAME = 'abi-geschichte-key';
   let key = null, data = null, pending = null;
 
-  const store = {
-    get(s, k) { try { return window[s].getItem(k); } catch { return null; } },
-    set(s, k, v) { try { window[s].setItem(k, v); } catch {} },
-    del(s, k) { try { window[s].removeItem(k); } catch {} },
-  };
   const jget = (k, d) => { try { return JSON.parse(store.get('localStorage', k)) ?? d; } catch { return d; } };
   const jset = (k, v) => store.set('localStorage', k, JSON.stringify(v));
 
-  /* ---------- Krypto ---------- */
-  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
-  const toB64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
-  async function deriveKey(pw) {
-    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
-    return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(META.salt), iterations: META.iter, hash: 'SHA-256' },
-      base, { name: 'AES-GCM', length: 256 }, true, ['decrypt']);
-  }
-  async function decrypt(k, blob) {
-    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(blob.iv) }, k, b64(blob.ct)));
-  }
-  async function tryKey(k) { try { return (await decrypt(k, META.check)) === 'ABIdasmuss-geschichte-ok'; } catch { return false; } }
+  /* ---------- Schlüssel ---------- */
+  const tryKey = k => keyPasst(k, META.check, 'ABIdasmuss-geschichte-ok');
   async function restoreKey() {
     try {
       const raw = store.get('sessionStorage', KEYNAME);
-      if (raw) { const k = await crypto.subtle.importKey('raw', b64(raw), { name: 'AES-GCM' }, true, ['decrypt']); if (await tryKey(k)) key = k; }
+      if (raw) { const k = await importKey(raw); if (await tryKey(k)) key = k; }
     } catch {}
-  }
-  function loadScript(src) {
-    return new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = src + '?v=' + (window.__V || '1'); s.onload = res; s.onerror = () => rej(new Error('Laden fehlgeschlagen: ' + src));
-      document.head.appendChild(s);
-    });
   }
   let loading = null;
   function getData() {
@@ -55,16 +34,13 @@
   const fileCache = {};
   async function fileURL(d) {
     if (fileCache[d.id]) return fileCache[d.id];
-    const res = await fetch(`data/p/${d.id}.bin?v=${window.__V || '1'}`);
-    if (!res.ok) throw new Error('Datei nicht gefunden');
-    const buf = new Uint8Array(await res.arrayBuffer());
-    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: buf.subarray(0, 12) }, key, buf.subarray(12));
+    const pt = await decryptFile(key, `data/p/${d.id}.bin`);
     return (fileCache[d.id] = URL.createObjectURL(new Blob([pt], { type: d.mime || 'application/octet-stream' })));
   }
 
   /* ---------- Sperre ---------- */
   const lockModal = document.getElementById('m-lock');
-  const pwInput = document.getElementById('pw'), pwErr = document.getElementById('pwErr'), lockBtn = document.getElementById('lockBtn');
+  const lockBtn = document.getElementById('lockBtn');
   function updateLockBtn() {
     lockBtn.textContent = key ? '🔓' : '🔒';
     lockBtn.title = key ? 'Wieder sperren' : 'Entsperren';
@@ -72,25 +48,19 @@
   }
   function requireUnlock(then) {
     if (key) return then();
-    pending = then; pwErr.hidden = true; pwInput.value = '';
-    openModal('lock'); setTimeout(() => pwInput.focus(), 50);
+    pending = then;
+    zeigePasswort('lock', 'pw', 'pwErr');
   }
-  document.getElementById('lockForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const btn = document.getElementById('pwBtn');
-    btn.disabled = true; btn.textContent = 'PRÜFE …';
-    const k = await deriveKey(pwInput.value.trim());
-    btn.disabled = false; btn.textContent = 'ENTSPERREN';
-    if (await tryKey(k)) {
-      key = k; store.set('sessionStorage', KEYNAME, toB64(await crypto.subtle.exportKey('raw', k))); if (window.AbiConsent) AbiConsent.ping('login', 'geschichte');
-      updateLockBtn(); closeModals();
-      const p = pending; pending = null; p ? p() : render();
-    } else {
-      pwErr.hidden = false;
-      const box = lockModal.querySelector('.modal-box');
-      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
-      pwInput.select();
-    }
+  bindPasswort('lockForm', 'pw', 'pwErr', 'pwBtn', async pw => {
+    const k = await deriveKey(pw);
+    if (!await tryKey(k)) return false;
+    key = k;
+    store.set('sessionStorage', KEYNAME, await rohSchluessel(k));
+    window.AbiConsent?.ping('login', 'geschichte');
+    updateLockBtn(); closeModals();
+    const p = pending; pending = null;
+    p ? p() : render();
+    return true;
   });
   lockBtn.addEventListener('click', () => {
     if (key) {
@@ -101,9 +71,7 @@
     } else requireUnlock(render);
   });
 
-  /* ---------- Modals, Hell/Dunkel, Vollbild ---------- */
-  function openModal(id) { document.getElementById('m-' + id).classList.add('open'); }
-  function closeModals() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
+  /* ---------- Modals ---------- */
   function dismissModals() {
     if (lockModal.classList.contains('open') && pending && !key) { pending = null; if (!location.hash || location.hash === '#/') render(); else location.hash = '#/'; }
     closeModals();
@@ -113,24 +81,8 @@
     if (e.target.closest('[data-close]') || e.target.classList.contains('modal')) dismissModals();
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.modal.open')) dismissModals(); });
-  const themeBtn = document.getElementById('themeBtn');
-  function setTheme(t, save) {
-    document.documentElement.dataset.theme = t;
-    themeBtn.textContent = t === 'light' ? '🌙' : '☀️';
-    themeBtn.title = t === 'light' ? 'Dunkler Modus' : 'Heller Modus';
-    themeBtn.setAttribute('aria-label', themeBtn.title);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f4f6fb' : '#05070f');
-    if (save) store.set('localStorage', 'abi-theme', t);
-  }
-  setTheme(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', false);
-  themeBtn.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light', true));
-  document.getElementById('fsBtn').addEventListener('click', () => {
-    if (document.fullscreenElement) document.exitFullscreen?.(); else document.documentElement.requestFullscreen?.();
-  });
 
   /* ---------- Hilfen ---------- */
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const plain = html => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent || ''; };
   const ROM = ['', 'I', 'II', 'III'];
   const AFBCOL = { 1: 'var(--cyan)', 2: 'var(--violet)', 3: 'var(--amber)', 0: 'var(--green)' };
   const afbName = n => +n ? `AFB ${ROM[n]}` : 'AFB I–III';
@@ -391,26 +343,7 @@
   }
   window.addEventListener('hashchange', render);
 
-  /* ---------- Sternenhimmel ---------- */
-  function stars() {
-    const c = document.getElementById('stars'), ctx = c.getContext('2d');
-    let pts = [], last = 0, rt;
-    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, dpr = Math.min(devicePixelRatio || 1, 2);
-    function size() {
-      c.width = innerWidth * dpr; c.height = innerHeight * dpr;
-      pts = Array.from({ length: Math.round(innerWidth * innerHeight / 3500) }, () => ({ x: Math.random() * c.width, y: Math.random() * c.height, r: Math.random() * 1.3 + .2, p: Math.random() * 6.28, s: Math.random() * .02 + .005 }));
-    }
-    function draw(now = 0) {
-      if (!reduce) requestAnimationFrame(draw);
-      if (now - last < 33) return;
-      const step = last ? Math.min((now - last) / 16.7, 4) : 1; last = now;
-      ctx.clearRect(0, 0, c.width, c.height); ctx.fillStyle = '#ffe2bf';
-      for (const s of pts) { s.p += s.s * step; ctx.globalAlpha = .35 + .5 * Math.abs(Math.sin(s.p)); ctx.beginPath(); ctx.arc(s.x, s.y, s.r * dpr, 0, 6.28); ctx.fill(); }
-    }
-    size(); draw(); if (reduce) draw(34);
-    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { size(); if (reduce) { last = 0; draw(34); } }, 150); });
-  }
-
-  stars();
+  /* ---------- Start ---------- */
+  stars('#ffe2bf');
   restoreKey().then(() => { updateLockBtn(); render(); });
 })();

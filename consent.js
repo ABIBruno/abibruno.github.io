@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   const WORKER = window.__UPLOAD || 'https://abidasmuss-upload.brunokmoch08.workers.dev';
-  const C_CONSENT = 'abi_consent', C_DID = 'abi_did', YEAR = 365 * 24 * 3600, VERSION = '1';
+  const C_CONSENT = 'abi_consent', C_DID = 'abi_did', YEAR = 365 * 24 * 3600, VERSION = '2';   // erhöhen, wenn sich Zweck oder Empfänger ändern: dann fragt der Banner neu
 
   const getC = n => { const m = document.cookie.match(new RegExp('(?:^|; )' + n + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; };
   const setC = (n, v, age) => { document.cookie = `${n}=${encodeURIComponent(v)}; Max-Age=${age}; Path=/; SameSite=Lax; Secure`; };
@@ -64,7 +64,7 @@
         <p>Die Seite funktioniert ohne Zustimmung. Für zwei Zusatzfunktionen brauchen wir deine Erlaubnis:</p>
         <label class="cb-row"><input type="checkbox" checked disabled> <span><b>Notwendig</b> – Darstellung, Entsperren, Entwürfe (nur in deinem Browser)</span></label>
         <label class="cb-row"><input type="checkbox" id="cbStat" ${c.stat ? 'checked' : ''}> <span><b>Statistik</b> – zählt, wie oft sich Geräte in welchem Bereich (z. B. VBWL, Geso, Deutsch) anmelden. Dafür bekommt dein Browser eine zufällige Kennung; beim Server kommt sie nur unlesbar (gehasht) an.</span></label>
-        <label class="cb-row"><input type="checkbox" id="cbKi" ${c.ki ? 'checked' : ''}> <span><b>KI-Prüfung</b> – dein Text, die Aufgabe und das Erwartungsbild werden zur Bewertung an einen KI-Anbieter geschickt (Weitergabe an Dritte). Zufällige Kennung für das Nutzungslimit.</span></label>
+        <label class="cb-row"><input type="checkbox" id="cbKi" ${c.ki ? 'checked' : ''}> <span><b>KI-Prüfung</b> – dein Text, die Aufgabe und das Erwartungsbild werden zur Bewertung an die KI Zelsu (Noctilabe UG (haftungsbeschränkt), Deutschland) geschickt (Weitergabe an Dritte). Zufällige Kennung für das Nutzungslimit.</span></label>
         <div class="cb-btns">
           <button class="btn ghost" id="cbNo" type="button">ABLEHNEN</button>
           <button class="btn ghost" id="cbSave" type="button">AUSWAHL SPEICHERN</button>

@@ -362,7 +362,6 @@
 
   /* ---------- Word: Aussehen wie im PDF ---------- */
   var TW = 20;                 // 1 pt = 20 twips
-  var EMU = 12700;             // 1 pt = 12700 EMU
   function wordRuns(b) {
     var D = window.docx, out = [];
     b.lines.forEach(function (ln, li) {
